@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Tasoo Puzzle Game</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent; /* Blue highlight background on tap/click remove kar diya */
+      touch-action: manipulation;
+      outline: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+    }
+
+    /* Splash Screen Styling */
+    #splash-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      transition: opacity 0.5s ease, visibility 0.5s;
+    }
+    #splash-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+    .splash-title {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: linear-gradient(45deg, #00f0ff, #ff2d55);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 25px;
+      text-transform: uppercase;
+    }
+    .heart-loader {
+      font-size: 40px;
+      animation: pulse 0.8s infinite alternate ease-in-out;
+    }
+    .loading-text {
+      margin-top: 15px;
+      font-size: 14px;
+      color: #94a3b8;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    @keyframes pulse {
+      0% { transform: scale(0.8); opacity: 0.5; }
+      100% { transform: scale(1.3); opacity: 1; filter: drop-shadow(0 0 10px #ff2d55); }
+    }
+
+    .main-wrapper {
+      width: 100%;
+      max-width: 380px;
+      height: 100%;
+      max-height: 700px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      align-items: center;
+      padding: 12px 16px;
+    }
+
+    .top-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .icon-btn {
+      font-size: 24px;
+      color: #00f0ff;
+      background: none;
+      border: none;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .help-btn {
+      background: #ff3b30;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      font-size: 20px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(255, 59, 48, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .header { text-align: center; }
+    .title { font-size: 24px; font-weight: 800; color: #ffffff; margin: 0; }
+    .level-num { font-size: 14px; font-weight: 600; color: #94a3b8; margin-top: 2px; }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+    }
+    .badge {
+      background: #1e293b;
+      padding: 6px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #38bdf8;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    .hearts { font-size: 20px; letter-spacing: 2px; }
+
+    #game-container {
+      position: relative;
+      width: 100%;
+      max-width: 350px;
+      height: 400px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      border-radius: 24px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    canvas { 
+      border-radius: 20px; 
+      cursor: pointer; 
+      -webkit-tap-highlight-color: transparent;
+      outline: none;
+    }
+
+    .shake { animation: shake 0.25s ease-in-out; }
+    @keyframes shake {
+      0%, 100% { transform: translate(0, 0); }
+      20%, 60% { transform: translate(-10px, 0); }
+      40%, 80% { transform: translate(10px, 0); }
+    }
+
+    .modal {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(15, 23, 42, 0.95);
+      border-radius: 24px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      visibility: hidden; opacity: 0; transition: opacity 0.3s; z-index: 10;
+    }
+    .modal.active { visibility: visible; opacity: 1; }
+    .modal h2 { font-size: 26px; color: #ffffff; margin-bottom: 20px; }
+    .modal button {
+      background: #007aff; color: white; border: none;
+      padding: 12px 32px; border-radius: 25px; font-size: 16px; font-weight: bold; cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,122,255,0.4);
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Splash Screen -->
+  <div id="splash-screen">
+    <div class="splash-title">Tasoo Puzzle</div>
+    <div class="heart-loader">❤️</div>
+    <div class="loading-text">Loading...</div>
+  </div>
+
+  <div class="main-wrapper">
+    <div class="top-bar">
+      <button class="icon-btn" onclick="resetGame()">&#8592;</button>
+      <button class="help-btn" onclick="giveHint()" title="Help">💡</button>
+    </div>
+
+    <div class="header">
+      <h1 class="title">Tasoo Puzzle</h1>
+      <div class="level-num" id="level-title">Level 1</div>
+    </div>
+
+    <div class="status-bar">
+      <div class="badge">🚀 <span id="snake-count">0</span></div>
+      <div class="hearts" id="hearts-display">❤️❤️❤️</div>
+      <div class="badge" id="diff-badge">Easy</div>
+    </div>
+
+    <div id="game-container">
+      <canvas id="gameCanvas" width="350" height="400"></canvas>
+      <div class="modal" id="game-modal">
+        <h2 id="modal-text">Level Complete!</h2>
+        <button id="modal-btn" onclick="nextLevel()">Next Level</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        document.getElementById('splash-screen').classList.add('hidden');
+      }, 2500);
+    });
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let currentLevel = 1;
+    let lives = 3;
+    let snakes = [];
+    let isAnimating = false;
+
+    let hintedSnakeId = null;
+    let blinkState = false;
+    let blinkInterval = null;
+
+    const LINE_COLOR = '#0a1128'; 
+    const ERROR_COLOR = '#e60023';
+    const HINT_COLOR = '#00d2ff';
+    const LINE_WIDTH = 3.5; 
+    const GRID_STEP = 24;
+    const PADDING_OFFSET_X = 30;
+    const PADDING_OFFSET_Y = 30;
+
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx;
+
+    function playSound(type) {
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+
+      if (type === 'suppp') {
+        const bufferSize = audioCtx.sampleRate * 0.12;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const output = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(600, now);
+        filter.frequency.exponentialRampToValueAtTime(3500, now + 0.1);
+        filter.Q.value = 4;
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.6, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start(now);
+      } else if (type === 'hit') {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(450, now);
+        osc.frequency.exponentialRampToValueAtTime(70, now + 0.2);
+        gain.gain.setValueAtTime(0.4, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      }
+    }
+
+    function triggerVibration() {
+      if (navigator.vibrate) navigator.vibrate([100, 40, 100]);
+    }
+
+    function pseudoRandom(seed) {
+      let x = Math.sin(seed++) * 10000;
+      return x - Math.floor(x);
+    }
+
+    function distToSegment(p, v, w) {
+      let l2 = (v.x - w.x) ** 2 + (v.y - w.y) ** 2;
+      if (l2 == 0) return Math.hypot(p.x - v.x, p.y - v.y);
+      let t = ((p.x - v.x) * (w.x - v.x) + (p.y - v.y) * (w.y - v.y)) / l2;
+      t = Math.max(0, Math.min(1, t));
+      return Math.hypot(p.x - (v.x + t * (w.x - v.x)), p.y - (v.y + t * (w.y - v.y)));
+    }
+
+    function checkVirtualCollision(s, currentSnakes) {
+      let totalLength = 0;
+      for (let i = 0; i < s.points.length - 1; i++) {
+        totalLength += Math.hypot(s.points[i+1].x - s.points[i].x, s.points[i+1].y - s.points[i].y);
+      }
+
+      let head = s.points[s.points.length - 1];
+      let simStart = { x: head.x, y: head.y };
+      if (s.dir === 'UP') simStart.y += totalLength;
+      if (s.dir === 'DOWN') simStart.y -= totalLength;
+      if (s.dir === 'LEFT') simStart.x += totalLength;
+      if (s.dir === 'RIGHT') simStart.x -= totalLength;
+
+      let tempPoints = [simStart, { x: head.x, y: head.y }];
+      let dx = 0, dy = 0;
+      if (s.dir === 'UP') dy = -12;
+      if (s.dir === 'DOWN') dy = 12;
+      if (s.dir === 'LEFT') dx = -12;
+      if (s.dir === 'RIGHT') dx = 12;
+
+      for (let step = 0; step < 50; step++) {
+        for (let pt of tempPoints) {
+          pt.x += dx;
+          pt.y += dy;
+        }
+
+        let simHead = tempPoints[tempPoints.length - 1];
+        for (let other of currentSnakes) {
+          if (other.id === s.id) continue;
+          for (let i = 0; i < other.points.length - 1; i++) {
+            if (distToSegment(simHead, other.points[i], other.points[i + 1]) < 10) {
+              return true;
+            }
+          }
+        }
+
+        if (tempPoints.every(pt => pt.x < -60 || pt.x > canvas.width + 60 || pt.y < -60 || pt.y > canvas.height + 60)) {
+          return false;
+        }
+      }
+      return false;
+    }
+
+    function canSolveLevel(testSnakes) {
+      let tempSnakes = JSON.parse(JSON.stringify(testSnakes));
+      let moved = true;
+
+      while (moved && tempSnakes.length > 0) {
+        moved = false;
+        for (let i = 0; i < tempSnakes.length; i++) {
+          if (!checkVirtualCollision(tempSnakes[i], tempSnakes)) {
+            tempSnakes.splice(i, 1);
+            moved = true;
+            break;
+          }
+        }
+      }
+      return tempSnakes.length === 0;
+    }
+
+    function generateLevel(levelNum) {
+      let seed = levelNum * 8888;
+      let targetCount = Math.min(3 + Math.floor(levelNum * 0.5), 15);
+      let dirs = ['UP', 'RIGHT', 'DOWN', 'LEFT'];
+
+      let attempts = 0;
+      while (attempts < 100) {
+        attempts++;
+        let newSnakes = [];
+
+        for (let i = 0; i < targetCount; i++) {
+          let segCount = Math.min(2 + Math.floor(pseudoRandom(seed++) * 3), 4);
+          let gx = Math.floor(pseudoRandom(seed++) * 8) + 2;
+          let gy = Math.floor(pseudoRandom(seed++) * 9) + 2;
+
+          let points = [{ x: PADDING_OFFSET_X + gx * GRID_STEP, y: PADDING_OFFSET_Y + gy * GRID_STEP }];
+          let curDir = dirs[Math.floor(pseudoRandom(seed++) * 4)];
+
+          for (let s = 0; s < segCount; s++) {
+            let segLen = (Math.floor(pseudoRandom(seed++) * 2) + 2) * GRID_STEP;
+            let lastPt = points[points.length - 1];
+            let nextPt = { ...lastPt };
+
+            if (curDir === 'UP') nextPt.y -= segLen;
+            if (curDir === 'DOWN') nextPt.y += segLen;
+            if (curDir === 'LEFT') nextPt.x -= segLen;
+            if (curDir === 'RIGHT') nextPt.x += segLen;
+
+            points.push(nextPt);
+            let options = (curDir === 'UP' || curDir === 'DOWN') ? ['LEFT', 'RIGHT'] : ['UP', 'DOWN'];
+            curDir = options[Math.floor(pseudoRandom(seed++) * 2)];
+          }
+
+          let pLast = points[points.length - 1];
+          let pPrev = points[points.length - 2];
+          let escDir = 'RIGHT';
+          if (pLast.x > pPrev.x) escDir = 'RIGHT';
+          else if (pLast.x < pPrev.x) escDir = 'LEFT';
+          else if (pLast.y > pPrev.y) escDir = 'DOWN';
+          else if (pLast.y < pPrev.y) escDir = 'UP';
+
+          newSnakes.push({
+            id: i + 1,
+            points: points,
+            origPoints: JSON.parse(JSON.stringify(points)),
+            dir: escDir,
+            isError: false
+          });
+        }
+
+        if (canSolveLevel(newSnakes)) {
+          return newSnakes;
+        }
+      }
+
+      return generateLevel(1);
+    }
+
+    function initGame() {
+      lives = 3;
+      isAnimating = false;
+      stopHintBlink();
+      updateUI();
+      snakes = generateLevel(currentLevel);
+      draw();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      snakes.forEach(s => {
+        if (s.points.length < 2) return;
+
+        let strokeColor = LINE_COLOR;
+        if (s.isError) {
+          strokeColor = ERROR_COLOR;
+        } else if (s.id === hintedSnakeId && blinkState) {
+          strokeColor = HINT_COLOR;
+        }
+
+        ctx.beginPath();
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = (s.id === hintedSnakeId && blinkState) ? LINE_WIDTH + 2 : LINE_WIDTH;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        ctx.moveTo(s.points[0].x, s.points[0].y);
+        for (let i = 1; i < s.points.length; i++) {
+          ctx.lineTo(s.points[i].x, s.points[i].y);
+        }
+        ctx.stroke();
+
+        let head = s.points[s.points.length - 1];
+        drawArrowHead(head.x, head.y, s.dir, strokeColor);
+      });
+    }
+
+    function drawArrowHead(x, y, dir, color) {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.translate(x, y);
+
+      if (dir === 'UP') ctx.rotate(0);
+      if (dir === 'RIGHT') ctx.rotate(Math.PI / 2);
+      if (dir === 'DOWN') ctx.rotate(Math.PI);
+      if (dir === 'LEFT') ctx.rotate(-Math.PI / 2);
+
+      ctx.beginPath();
+      ctx.moveTo(0, -14);
+      ctx.lineTo(-5, 4);
+      ctx.lineTo(0, 0);
+      ctx.lineTo(5, 4);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function giveHint() {
+      if (isAnimating || snakes.length === 0) return;
+
+      stopHintBlink();
+
+      for (let s of snakes) {
+        if (!checkVirtualCollision(s, snakes)) {
+          hintedSnakeId = s.id;
+          startHintBlink();
+          break;
+        }
+      }
+    }
+
+    function startHintBlink() {
+      blinkState = true;
+      draw();
+      blinkInterval = setInterval(() => {
+        blinkState = !blinkState;
+        draw();
+      }, 250);
+
+      setTimeout(() => { stopHintBlink(); }, 3500);
+    }
+
+    function stopHintBlink() {
+      if (blinkInterval) {
+        clearInterval(blinkInterval);
+        blinkInterval = null;
+      }
+      hintedSnakeId = null;
+      blinkState = false;
+      draw();
+    }
+
+    function handleInput(e) {
+      if (isAnimating || lives <= 0) return;
+
+      e.preventDefault(); // Default touch highlights & scrolling prevent karne ke liye
+      const rect = canvas.getBoundingClientRect();
+      let clientX = e.clientX;
+      let clientY = e.clientY;
+
+      if (e.changedTouches && e.changedTouches.length > 0) {
+        clientX = e.changedTouches[0].clientX;
+        clientY = e.changedTouches[0].clientY;
+      }
+
+      const cx = clientX - rect.left;
+      const cy = clientY - rect.top;
+
+      for (let i = snakes.length - 1; i >= 0; i--) {
+        if (isClickOnSnake(snakes[i], cx, cy)) {
+          stopHintBlink();
+          straightenAndMove(snakes[i]);
+          break;
+        }
+      }
+    }
+
+    canvas.addEventListener('touchstart', handleInput, { passive: false });
+    canvas.addEventListener('click', handleInput);
+
+    function isClickOnSnake(s, cx, cy) {
+      for (let i = 0; i < s.points.length - 1; i++) {
+        if (distToSegment({ x: cx, y: cy }, s.points[i], s.points[i + 1]) < 14) return true;
+      }
+      return false;
+    }
+
+    function checkHeadCollision(currentSnake) {
+      let head = currentSnake.points[currentSnake.points.length - 1];
+
+      for (let other of snakes) {
+        if (other.id === currentSnake.id) continue;
+
+        for (let i = 0; i < other.points.length - 1; i++) {
+          let dist = distToSegment(head, other.points[i], other.points[i + 1]);
+          if (dist < 8) return true;
+        }
+      }
+      return false;
+    }
+
+    function straightenAndMove(s) {
+      isAnimating = true;
+
+      let totalLength = 0;
+      for (let i = 0; i < s.points.length - 1; i++) {
+        totalLength += Math.hypot(s.points[i+1].x - s.points[i].x, s.points[i+1].y - s.points[i].y);
+      }
+
+      let head = s.points[s.points.length - 1];
+
+      let newStart = { x: head.x, y: head.y };
+      if (s.dir === 'UP') newStart.y += totalLength;
+      if (s.dir === 'DOWN') newStart.y -= totalLength;
+      if (s.dir === 'LEFT') newStart.x += totalLength;
+      if (s.dir === 'RIGHT') newStart.x -= totalLength;
+
+      s.points = [newStart, { x: head.x, y: head.y }];
+      draw();
+
+      setTimeout(() => {
+        playSound('suppp');
+
+        let speed = 24;
+        let interval = setInterval(() => {
+          let dx = 0, dy = 0;
+          if (s.dir === 'UP') dy = -speed;
+          if (s.dir === 'DOWN') dy = speed;
+          if (s.dir === 'LEFT') dx = -speed;
+          if (s.dir === 'RIGHT') dx = speed;
+
+          for (let pt of s.points) {
+            pt.x += dx;
+            pt.y += dy;
+          }
+
+          if (checkHeadCollision(s)) {
+            clearInterval(interval);
+
+            s.isError = true;
+            lives--;
+            updateUI();
+            playSound('hit');
+            triggerVibration();
+
+            document.getElementById('game-container').classList.add('shake');
+            draw();
+
+            setTimeout(() => {
+              document.getElementById('game-container').classList.remove('shake');
+              s.points = JSON.parse(JSON.stringify(s.origPoints));
+              s.isError = false;
+              draw();
+              isAnimating = false;
+
+              if (lives <= 0) {
+                showModal('Game Over!', 'Try Again', false);
+              }
+            }, 300);
+            return;
+          }
+
+          draw();
+
+          let isOffscreen = s.points.every(pt => 
+            pt.x < -60 || pt.x > canvas.width + 60 || pt.y < -60 || pt.y > canvas.height + 60
+          );
+
+          if (isOffscreen) {
+            clearInterval(interval);
+            snakes = snakes.filter(item => item.id !== s.id);
+            draw();
+            isAnimating = false;
+            updateUI();
+
+            if (snakes.length === 0) {
+              showModal(`Level ${currentLevel} Clear!`, 'Next Level', true);
+            }
+          }
+        }, 16);
+      }, 30);
+    }
+
+    function updateUI() {
+      document.getElementById('level-title').textContent = `Level ${currentLevel}`;
+      document.getElementById('snake-count').textContent = snakes.length;
+      document.getElementById('hearts-display').textContent = '❤️'.repeat(Math.max(0, lives));
+
+      let diff = 'Easy';
+      if (currentLevel > 50) diff = 'Medium';
+      if (currentLevel > 500) diff = 'Hard';
+      if (currentLevel > 2500) diff = 'Expert';
+      document.getElementById('diff-badge').textContent = diff;
+    }
+
+    function showModal(text, btnText, isWin) {
+      document.getElementById('modal-text').textContent = text;
+      const btn = document.getElementById('modal-btn');
+      btn.textContent = btnText;
+      btn.onclick = isWin ? nextLevel : resetGame;
+      document.getElementById('game-modal').classList.add('active');
+    }
+
+    function nextLevel() {
+      if (currentLevel < 5000) currentLevel++;
+      document.getElementById('game-modal').classList.remove('active');
+      initGame();
+    }
+
+    function resetGame() {
+      document.getElementById('game-modal').classList.remove('active');
+      initGame();
+    }
+
+    initGame();
+  </script>
+</body>
+</html>
